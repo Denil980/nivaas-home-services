@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Bell,
+  CheckCircle2,
   ChevronDown,
   LogOut,
   MapPin,
@@ -14,6 +15,7 @@ import {
   ShoppingBag,
   UserRound,
   X,
+  XCircle,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -352,17 +354,24 @@ export function SiteHeader({
                     <div
                       role="region"
                       aria-label="Notifications"
-                      className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 rounded-[var(--radius-lg)] border border-line bg-white/95 p-3 shadow-[0_18px_40px_-12px_rgba(13,44,35,0.22)] backdrop-blur-xl"
+                      className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[var(--radius-xl)] border border-line bg-white shadow-[0_24px_56px_-12px_rgba(13,44,35,0.3)] ring-1 ring-ink-900/5"
                     >
-                      <div className="mb-2 flex items-center justify-between px-1">
-                        <p className="font-heading text-[0.875rem] font-bold text-ink-900">
-                          Notifications
-                        </p>
+                      <div className="flex items-center justify-between border-b border-line bg-canvas-2/80 px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <p className="font-heading text-[0.875rem] font-bold text-ink-900">
+                            Notifications
+                          </p>
+                          {unreadCount > 0 ? (
+                            <span className="inline-flex items-center rounded-full bg-brand-700 px-2 py-0.5 text-[0.6875rem] font-bold text-white">
+                              {unreadCount} new
+                            </span>
+                          ) : null}
+                        </div>
                         {unreadCount > 0 ? (
                           <button
                             type="button"
                             onClick={() => void markNotificationRead()}
-                            className="text-[0.75rem] font-semibold text-brand-700 hover:underline"
+                            className="text-[0.75rem] font-semibold text-brand-700 transition-colors hover:text-brand-800 hover:underline"
                           >
                             Mark all read
                           </button>
@@ -370,42 +379,88 @@ export function SiteHeader({
                       </div>
 
                       {notifications.length > 0 ? (
-                        <ul className="max-h-72 space-y-1.5 overflow-y-auto">
-                          {notifications.map((n) => (
-                            <li key={n.id}>
-                              <Link
-                                href={n.actionUrl ?? "/dashboard/bookings"}
-                                onClick={() => {
-                                  if (!n.isRead) void markNotificationRead(n.id);
-                                  setNotifOpen(false);
-                                }}
-                                className={cn(
-                                  "block rounded-[var(--radius-md)] border p-2.5 transition-colors",
-                                  n.isRead
-                                    ? "border-transparent bg-canvas-2/60 hover:bg-canvas-2"
-                                    : "border-brand-200 bg-brand-50/70 hover:bg-brand-50",
-                                )}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <p className="text-[0.8125rem] font-semibold text-ink-900">
-                                    {n.title}
-                                  </p>
-                                  {!n.isRead ? (
-                                    <span className="mt-1 size-2 shrink-0 rounded-full bg-brand-700" />
-                                  ) : null}
-                                </div>
-                                <p className="mt-1 text-[0.75rem] leading-snug text-ink-600">
-                                  {n.body}
-                                </p>
-                              </Link>
-                            </li>
-                          ))}
+                        <ul className="max-h-80 divide-y divide-line overflow-y-auto bg-white">
+                          {notifications.map((n) => {
+                            const isRejected = /reject|cancel/i.test(n.title);
+                            const isConfirmed = /confirm/i.test(n.title);
+                            return (
+                              <li key={n.id}>
+                                <Link
+                                  href={n.actionUrl ?? "/dashboard/bookings"}
+                                  onClick={() => {
+                                    if (!n.isRead) void markNotificationRead(n.id);
+                                    setNotifOpen(false);
+                                  }}
+                                  className={cn(
+                                    "flex items-start gap-3 px-4 py-3.5 transition-colors",
+                                    n.isRead
+                                      ? "bg-white hover:bg-canvas-2/70"
+                                      : "bg-brand-50 hover:bg-brand-100/70",
+                                  )}
+                                >
+                                  <span
+                                    className={cn(
+                                      "mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full",
+                                      isRejected
+                                        ? "bg-danger-50 text-danger-600"
+                                        : isConfirmed
+                                          ? "bg-brand-100 text-brand-700"
+                                          : "bg-canvas-2 text-brand-700",
+                                    )}
+                                    aria-hidden="true"
+                                  >
+                                    {isRejected ? (
+                                      <XCircle className="size-4" strokeWidth={2} />
+                                    ) : isConfirmed ? (
+                                      <CheckCircle2 className="size-4" strokeWidth={2} />
+                                    ) : (
+                                      <Bell className="size-4" strokeWidth={2} />
+                                    )}
+                                  </span>
+
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-start justify-between gap-2">
+                                      <p className="text-[0.8125rem] font-semibold leading-snug text-ink-900">
+                                        {n.title}
+                                      </p>
+                                      {!n.isRead ? (
+                                        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-700" />
+                                      ) : null}
+                                    </div>
+                                    <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-600">
+                                      {n.body}
+                                    </p>
+                                    <p className="mt-1.5 text-[0.6875rem] font-medium text-ink-400">
+                                      {new Date(n.createdAt).toLocaleDateString("en-IN", {
+                                        day: "2-digit",
+                                        month: "short",
+                                      })}{" "}
+                                      · View booking &rarr;
+                                    </p>
+                                  </div>
+                                </Link>
+                              </li>
+                            );
+                          })}
                         </ul>
                       ) : (
-                        <p className="py-6 text-center text-[0.8125rem] text-ink-500">
-                          No notifications yet.
-                        </p>
+                        <div className="bg-white px-4 py-8 text-center">
+                          <Bell className="mx-auto size-6 text-ink-300" strokeWidth={1.6} />
+                          <p className="mt-2 text-[0.8125rem] font-medium text-ink-500">
+                            No notifications yet.
+                          </p>
+                        </div>
                       )}
+
+                      <div className="border-t border-line bg-canvas-2/60 px-4 py-2.5 text-center">
+                        <Link
+                          href="/dashboard/bookings"
+                          onClick={() => setNotifOpen(false)}
+                          className="text-[0.75rem] font-semibold text-brand-700 transition-colors hover:text-brand-800 hover:underline"
+                        >
+                          View all bookings &rarr;
+                        </Link>
+                      </div>
                     </div>
                   ) : null}
                 </div>
