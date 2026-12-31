@@ -343,7 +343,7 @@ export function PackagesStrip({
           key={pkg.id}
           href={`/services/${serviceSlug}`}
           className={cn(
-            "group flex h-full flex-col rounded-[var(--radius-lg)] border bg-white p-5",
+            "group flex h-full min-w-0 flex-col rounded-[var(--radius-lg)] border bg-white p-5",
             "transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_14px_30px_-12px_rgba(23,76,60,0.16)]",
             pkg.isRecommended
               ? "border-brand-500/70 shadow-sm ring-1 ring-brand-500/15 hover:border-brand-600"
@@ -430,7 +430,7 @@ export function ReviewsStrip({ reviews }: { reviews: ReviewSummary[] }) {
       {reviews.map((review) => (
         <figure
           key={review.id}
-          className="glass-card flex h-full flex-col rounded-[var(--radius-lg)] p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_12px_28px_-12px_rgba(17,24,39,0.12)]"
+          className="glass-card flex h-full min-w-0 flex-col rounded-[var(--radius-lg)] p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_12px_28px_-12px_rgba(17,24,39,0.12)]"
         >
           <RatingRow
             average={review.rating}
@@ -443,7 +443,7 @@ export function ReviewsStrip({ reviews }: { reviews: ReviewSummary[] }) {
           <blockquote className="mt-2 flex-1 line-clamp-4 text-[0.875rem] leading-relaxed text-ink-600">
             &ldquo;{review.comment}&rdquo;
           </blockquote>
-          <figcaption className="mt-4 flex items-center gap-2.5 border-t border-line pt-3.5 text-[0.75rem] text-ink-400">
+          <figcaption className="mt-4 flex min-w-0 items-center gap-2.5 border-t border-line pt-3.5 text-[0.75rem] text-ink-400">
             <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[0.6875rem] font-bold text-brand-700">
               {review.customerName.charAt(0)}
             </span>
@@ -482,7 +482,7 @@ export function BlogStrip({ posts }: { posts: BlogStripPost[] }) {
       {posts.map((post) => (
         <article
           key={post.id}
-          className="group flex flex-col rounded-[var(--radius-lg)] border border-line bg-white p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_12px_28px_-12px_rgba(23,76,60,0.14)]"
+          className="group flex min-w-0 flex-col rounded-[var(--radius-lg)] border border-line bg-white p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_12px_28px_-12px_rgba(23,76,60,0.14)]"
         >
           <div className="flex items-center gap-2 text-[0.75rem] font-medium text-ink-400">
             <BookOpen className="size-3.5 text-brand-700" aria-hidden="true" />

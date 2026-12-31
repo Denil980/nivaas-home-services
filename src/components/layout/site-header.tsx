@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -330,121 +331,124 @@ export function SiteHeader({
         </div>
       </div>
 
-      {/* Mobile drawer */}
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            type="button"
-            aria-label="Close menu"
-            onClick={() => setMobileOpen(false)}
-            className="absolute inset-0 bg-ink-900/45 backdrop-blur-[2px]"
-          />
-          <div className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col bg-white shadow-xl">
-            <div className="flex h-16 items-center justify-between border-b border-line px-4">
-              <BrandLogo />
+      {/* Mobile drawer (portaled to body so header backdrop-blur never clips fixed positioning) */}
+      {mobileOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div className="fixed inset-0 z-50 lg:hidden">
               <button
                 type="button"
-                onClick={() => setMobileOpen(false)}
-                className="inline-flex size-10 items-center justify-center rounded-[var(--radius-md)] text-ink-500 hover:bg-canvas-2"
                 aria-label="Close menu"
-              >
-                <X className="size-5" strokeWidth={1.8} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5">
-              <form onSubmit={submitSearch} role="search" className="mb-5">
-                <label htmlFor="mobile-search" className="sr-only">
-                  Search services
-                </label>
-                <Input
-                  id="mobile-search"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search services"
-                  icon={<Search />}
-                />
-              </form>
-
-              <p className="mb-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-ink-400">
-                Choose your city
-              </p>
-              <div className="mb-6 grid grid-cols-2 gap-2">
-                {locations.map((loc) => (
+                onClick={() => setMobileOpen(false)}
+                className="absolute inset-0 bg-ink-900/45 backdrop-blur-[2px]"
+              />
+              <div className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] flex-col bg-white shadow-xl">
+                <div className="flex h-16 items-center justify-between border-b border-line px-4">
+                  <BrandLogo />
                   <button
-                    key={loc.id}
                     type="button"
-                    onClick={() => {
-                      selectLocation(loc.slug);
-                      setMobileOpen(false);
-                    }}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 py-2.5 text-left text-[0.8125rem] font-medium transition-colors duration-150",
-                      loc.slug === currentLocation?.slug
-                        ? "border-brand-300 bg-brand-50 text-brand-700"
-                        : "border-line-strong text-ink-700 hover:bg-canvas-2",
-                    )}
-                  >
-                    <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                    <span className="truncate">{loc.city}</span>
-                  </button>
-                ))}
-              </div>
-
-              <nav className="space-y-1" aria-label="Mobile">
-                {NAV_LINKS.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className="block rounded-[var(--radius-sm)] px-3 py-2.5 text-[0.9375rem] font-medium text-ink-800 transition-colors duration-150 hover:bg-canvas-2"
+                    className="inline-flex size-10 items-center justify-center rounded-[var(--radius-md)] text-ink-500 hover:bg-canvas-2"
+                    aria-label="Close menu"
                   >
-                    {link.label}
-                  </Link>
-                ))}
-                <Link
-                  href="/partner"
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-[var(--radius-sm)] px-3 py-2.5 text-[0.9375rem] font-medium text-ink-800 transition-colors duration-150 hover:bg-canvas-2"
-                >
-                  Become a Partner
-                </Link>
-              </nav>
-            </div>
+                    <X className="size-5" strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </div>
 
-            <div className="border-t border-line p-4 space-y-2">
-              {sessionUser ? (
-                <>
-                  <Link href={profileHref} onClick={() => setMobileOpen(false)}>
-                    <Button className="w-full" size="lg">
-                      <UserRound className="size-[1.125rem]" aria-hidden="true" />
-                      {sessionUser.fullName}
-                    </Button>
-                  </Link>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="w-full"
-                    size="lg"
-                    onClick={() => void handleLogout()}
-                  >
-                    <LogOut className="size-[1.125rem]" aria-hidden="true" />
-                    Logout
-                  </Button>
-                </>
-              ) : (
-                <Link href="/login" onClick={() => setMobileOpen(false)}>
-                  <Button className="w-full" size="lg">
-                    <UserRound className="size-[1.125rem]" aria-hidden="true" />
-                    Login or create account
-                  </Button>
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
+                <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+                  <form onSubmit={submitSearch} role="search" className="mb-5">
+                    <label htmlFor="mobile-search" className="sr-only">
+                      Search services
+                    </label>
+                    <Input
+                      id="mobile-search"
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Search services"
+                      icon={<Search />}
+                    />
+                  </form>
+
+                  <p className="mb-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-ink-400">
+                    Choose your city
+                  </p>
+                  <div className="mb-6 grid grid-cols-2 gap-2">
+                    {locations.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => {
+                          selectLocation(loc.slug);
+                          setMobileOpen(false);
+                        }}
+                        className={cn(
+                          "flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-3 py-2.5 text-left text-[0.8125rem] font-medium transition-colors duration-150",
+                          loc.slug === currentLocation?.slug
+                            ? "border-brand-300 bg-brand-50 text-brand-700"
+                            : "border-line-strong text-ink-700 hover:bg-canvas-2",
+                        )}
+                      >
+                        <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                        <span className="truncate">{loc.city}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <nav className="space-y-1" aria-label="Mobile">
+                    {NAV_LINKS.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMobileOpen(false)}
+                        className="block rounded-[var(--radius-sm)] px-3 py-2.5 text-[0.9375rem] font-medium text-ink-800 transition-colors duration-150 hover:bg-canvas-2"
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                    <Link
+                      href="/partner"
+                      onClick={() => setMobileOpen(false)}
+                      className="block rounded-[var(--radius-sm)] px-3 py-2.5 text-[0.9375rem] font-medium text-ink-800 transition-colors duration-150 hover:bg-canvas-2"
+                    >
+                      Become a Partner
+                    </Link>
+                  </nav>
+                </div>
+
+                <div className="space-y-2 border-t border-line p-4">
+                  {sessionUser ? (
+                    <>
+                      <Link href={profileHref} onClick={() => setMobileOpen(false)}>
+                        <Button className="w-full" size="lg">
+                          <UserRound className="size-[1.125rem]" aria-hidden="true" />
+                          {sessionUser.fullName}
+                        </Button>
+                      </Link>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="w-full"
+                        size="lg"
+                        onClick={() => void handleLogout()}
+                      >
+                        <LogOut className="size-[1.125rem]" aria-hidden="true" />
+                        Logout
+                      </Button>
+                    </>
+                  ) : (
+                    <Link href="/login" onClick={() => setMobileOpen(false)}>
+                      <Button className="w-full" size="lg">
+                        <UserRound className="size-[1.125rem]" aria-hidden="true" />
+                        Login or create account
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </header>
   );
 }

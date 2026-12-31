@@ -81,26 +81,18 @@ export function FiltersPanel({
 
   return (
     <div className="space-y-7">
-      <div className="flex items-center justify-between">
-        <h2 className="font-heading text-[0.9375rem] font-bold text-ink-900">
-          Filters
-          {activeFilterCount > 0 ? (
-            <span className="ml-2 text-[0.8125rem] font-medium text-ink-400">
-              ({activeFilterCount} active)
-            </span>
-          ) : null}
-        </h2>
-        {onClose ? (
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex size-8 items-center justify-center rounded-[var(--radius-sm)] text-ink-500 hover:bg-canvas-2"
-            aria-label="Close filters"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        ) : null}
-      </div>
+      {!onClose ? (
+        <div className="flex items-center justify-between">
+          <h2 className="font-heading text-[0.9375rem] font-bold text-ink-900">
+            Filters
+            {activeFilterCount > 0 ? (
+              <span className="ml-2 text-[0.8125rem] font-medium text-ink-400">
+                ({activeFilterCount} active)
+              </span>
+            ) : null}
+          </h2>
+        </div>
+      ) : null}
 
       {/* Categories */}
       <fieldset>
