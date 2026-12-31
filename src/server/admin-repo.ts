@@ -117,6 +117,7 @@ export async function getAdminBookingList(limit = 50) {
       serviceName: sql<string>`coalesce(max(${bookingItems.serviceName}), '—')`,
       city: sql<string>`max(${bookings.addressSnapshot}->>'city')`,
       status: bookings.status,
+      cancellationReason: bookings.cancellationReason,
       paymentStatus: bookings.paymentStatus,
       paymentMethod: bookings.paymentMethod,
       totalMinor: bookings.totalMinor,

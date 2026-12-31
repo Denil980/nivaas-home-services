@@ -2,11 +2,19 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Download, Filter, RefreshCw, Search } from "lucide-react";
+import { Check, Download, Filter, RefreshCw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/components/ui/toast";
 import {
   BookingStatusBadge,
   PaymentStatusBadge,
@@ -22,6 +30,7 @@ export interface AdminBookingListRow {
   serviceName: string;
   city: string;
   status: BookingStatus;
+  cancellationReason?: string | null;
   paymentStatus: PaymentStatus;
   paymentMethod: "online" | "cash_after_service";
   totalMinor: number;
@@ -61,7 +70,89 @@ export function AdminBookingTable({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { toast } = useToast();
   const [query, setQuery] = React.useState(searchParams.get("q") ?? "");
+  const [busyId, setBusyId] = React.useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = React.useState<AdminBookingListRow | null>(null);
+  const [rejectReason, setRejectReason] = React.useState("");
+  const [rejectError, setRejectError] = React.useState<string | null>(null);
+
+  async function handleConfirm(row: AdminBookingListRow) {
+    setBusyId(row.id);
+    try {
+      const res = await fetch(`/api/admin/bookings/${row.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "confirm" }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        toast({
+          title: "Could not confirm booking",
+          description: data.error ?? "Please try again.",
+          tone: "error",
+        });
+        return;
+      }
+      toast({
+        title: "Booking confirmed",
+        description: `${row.reference} (${row.customerName}) has been confirmed.`,
+        tone: "success",
+      });
+      router.refresh();
+    } catch {
+      toast({
+        title: "Network error",
+        description: "Unable to confirm booking right now.",
+        tone: "error",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function openRejectModal(row: AdminBookingListRow) {
+    setRejectTarget(row);
+    setRejectReason("");
+    setRejectError(null);
+  }
+
+  async function handleRejectSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rejectTarget) return;
+    const trimmed = rejectReason.trim();
+    if (trimmed.length < 3) {
+      setRejectError("Please enter a rejection reason (at least 3 characters).");
+      return;
+    }
+
+    setBusyId(rejectTarget.id);
+    setRejectError(null);
+    try {
+      const res = await fetch(`/api/admin/bookings/${rejectTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reject", reason: trimmed }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setRejectError(data.error ?? "Could not reject booking.");
+        return;
+      }
+      toast({
+        title: "Booking rejected",
+        description: `${rejectTarget.reference} was cancelled with reason recorded.`,
+        tone: "success",
+      });
+      setRejectTarget(null);
+      setRejectReason("");
+      router.refresh();
+    } catch {
+      setRejectError("Network error while rejecting booking.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   const update = (mutate: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -114,7 +205,7 @@ export function AdminBookingTable({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -123,7 +214,7 @@ export function AdminBookingTable({
               else params.delete("q");
             });
           }}
-          className="flex-1"
+          className="min-w-0 flex-1"
           role="search"
         >
           <label htmlFor="admin-booking-search" className="sr-only">
@@ -139,50 +230,59 @@ export function AdminBookingTable({
           />
         </form>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="admin-status-filter" className="sr-only">
-            Filter by status
-          </label>
-          <Select
-            id="admin-status-filter"
-            value={searchParams.get("status") ?? ""}
-            onChange={(event) =>
-              update((params) => {
-                if (event.target.value) params.set("status", event.target.value);
-                else params.delete("status");
-              })
-            }
-            className="w-auto min-w-[11rem]"
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="w-full sm:w-48">
+            <label htmlFor="admin-status-filter" className="sr-only">
+              Filter by status
+            </label>
+            <Select
+              id="admin-status-filter"
+              value={searchParams.get("status") ?? ""}
+              onChange={(event) =>
+                update((params) => {
+                  if (event.target.value) params.set("status", event.target.value);
+                  else params.delete("status");
+                })
+              }
+              className="text-[0.875rem]"
+            >
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
 
-          <label htmlFor="admin-payment-filter" className="sr-only">
-            Filter by payment status
-          </label>
-          <Select
-            id="admin-payment-filter"
-            value={searchParams.get("payment") ?? ""}
-            onChange={(event) =>
-              update((params) => {
-                if (event.target.value) params.set("payment", event.target.value);
-                else params.delete("payment");
-              })
-            }
-            className="w-auto min-w-[10rem]"
-          >
-            {PAYMENT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
+          <div className="w-full sm:w-44">
+            <label htmlFor="admin-payment-filter" className="sr-only">
+              Filter by payment status
+            </label>
+            <Select
+              id="admin-payment-filter"
+              value={searchParams.get("payment") ?? ""}
+              onChange={(event) =>
+                update((params) => {
+                  if (event.target.value) params.set("payment", event.target.value);
+                  else params.delete("payment");
+                })
+              }
+              className="text-[0.875rem]"
+            >
+              {PAYMENT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
 
-          <Button variant="secondary" size="md" onClick={exportCsv}>
+          <Button
+            variant="secondary"
+            size="md"
+            className="h-11 shrink-0"
+            onClick={exportCsv}
+          >
             <Download className="size-4" aria-hidden="true" />
             Export
           </Button>
@@ -190,6 +290,7 @@ export function AdminBookingTable({
           <Button
             variant="secondary"
             size="md"
+            className="h-11 shrink-0 px-3"
             onClick={() => router.refresh()}
             aria-label="Refresh bookings"
           >
@@ -211,7 +312,7 @@ export function AdminBookingTable({
       {rows.length ? (
         <div className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[60rem] text-left">
+            <table className="w-full min-w-[68rem] text-left">
               <thead>
                 <tr className="border-b border-line bg-canvas-2">
                   <Th>Reference</Th>
@@ -222,6 +323,7 @@ export function AdminBookingTable({
                   <Th>Payment</Th>
                   <Th align="right">Amount</Th>
                   <Th align="right">Scheduled</Th>
+                  <Th align="right">Actions</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -252,6 +354,11 @@ export function AdminBookingTable({
                     </Td>
                     <Td>
                       <BookingStatusBadge status={row.status} />
+                      {row.status === "cancelled" && row.cancellationReason ? (
+                        <p className="mt-1 max-w-[14rem] text-[0.75rem] text-ink-500">
+                          Reason: {row.cancellationReason}
+                        </p>
+                      ) : null}
                     </Td>
                     <Td>
                       <div className="flex items-center gap-1.5">
@@ -276,6 +383,32 @@ export function AdminBookingTable({
                         {row.scheduledSlot}
                       </span>
                     </Td>
+                    <Td align="right">
+                      {row.status === "pending_confirmation" ? (
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <Button
+                            size="sm"
+                            disabled={busyId === row.id}
+                            onClick={() => void handleConfirm(row)}
+                          >
+                            <Check className="size-3.5" aria-hidden="true" />
+                            Confirm
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busyId === row.id}
+                            onClick={() => openRejectModal(row)}
+                            className="border-danger-200 text-danger-700 hover:bg-danger-50 hover:border-danger-300"
+                          >
+                            <X className="size-3.5" aria-hidden="true" />
+                            Reject
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-[0.75rem] text-ink-400">—</span>
+                      )}
+                    </Td>
                   </tr>
                 ))}
               </tbody>
@@ -291,6 +424,85 @@ export function AdminBookingTable({
           />
         </div>
       )}
+
+      {/* Reject booking dialog */}
+      <Dialog
+        open={Boolean(rejectTarget)}
+        onOpenChange={(open) => {
+          if (!open) setRejectTarget(null);
+        }}
+      >
+        <DialogContent size="sm" className="p-6">
+          <DialogHeader>
+            <DialogTitle>Reject booking</DialogTitle>
+            <DialogDescription>
+              {rejectTarget
+                ? `Cancel ${rejectTarget.reference} (${rejectTarget.customerName} — ${rejectTarget.serviceName}) and save a reason.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={(e) => void handleRejectSubmit(e)} className="mt-4 space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="reject-booking-reason"
+                className="block text-[0.8125rem] font-medium text-ink-800"
+              >
+                Reason for rejection
+              </label>
+              <Textarea
+                id="reject-booking-reason"
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="e.g. No technician available in this time slot"
+                required
+              />
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {[
+                  "No technician available in this slot",
+                  "Service area temporarily unavailable",
+                  "Customer requested cancellation",
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setRejectReason(preset)}
+                    className="rounded-[var(--radius-sm)] border border-line bg-canvas-2 px-2.5 py-1 text-[0.75rem] text-ink-600 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {rejectError ? (
+              <p className="rounded-[var(--radius-sm)] border border-danger-200 bg-danger-50 px-3 py-2 text-[0.8125rem] text-danger-700">
+                {rejectError}
+              </p>
+            ) : null}
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => setRejectTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="md"
+                disabled={Boolean(rejectTarget && busyId === rejectTarget.id)}
+                className="bg-danger-600 text-white hover:bg-danger-700"
+              >
+                Reject booking
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
