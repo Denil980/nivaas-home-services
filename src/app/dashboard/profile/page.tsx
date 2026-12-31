@@ -6,7 +6,7 @@ import { CustomerProfileDashboard } from "@/components/customer/customer-profile
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { db } from "@/db";
-import { bookings, customers, profiles, refunds } from "@/db/schema";
+import { bookings, customers, notifications, profiles, refunds } from "@/db/schema";
 import { getCurrentSession } from "@/lib/auth";
 import { getPlatformConfig, getServiceLocations } from "@/server/services-repo";
 
@@ -24,7 +24,7 @@ export default async function CustomerProfilePage() {
     redirect("/login");
   }
 
-  const [[profile], bookingRows, refundRows, config, locations] = await Promise.all([
+  const [[profile], bookingRows, refundRows, notificationRows, config, locations] = await Promise.all([
     db
       .select({
         id: profiles.id,
@@ -44,6 +44,7 @@ export default async function CustomerProfilePage() {
         scheduledDate: bookings.scheduledDate,
         scheduledSlot: bookings.scheduledSlot,
         status: bookings.status,
+        cancellationReason: bookings.cancellationReason,
         paymentStatus: bookings.paymentStatus,
         totalMinor: bookings.totalMinor,
         addressSnapshot: bookings.addressSnapshot,
@@ -69,6 +70,19 @@ export default async function CustomerProfilePage() {
       .where(eq(customers.profileId, session.userId))
       .orderBy(desc(refunds.createdAt))
       .limit(50),
+    db
+      .select({
+        id: notifications.id,
+        title: notifications.title,
+        body: notifications.body,
+        actionUrl: notifications.actionUrl,
+        isRead: notifications.isRead,
+        createdAt: notifications.createdAt,
+      })
+      .from(notifications)
+      .where(eq(notifications.profileId, session.userId))
+      .orderBy(desc(notifications.createdAt))
+      .limit(10),
     getPlatformConfig(),
     getServiceLocations(),
   ]);
@@ -105,6 +119,7 @@ export default async function CustomerProfilePage() {
               scheduledDate: b.scheduledDate,
               scheduledSlot: b.scheduledSlot,
               status: b.status,
+              cancellationReason: b.cancellationReason,
               paymentStatus: b.paymentStatus,
               totalMinor: b.totalMinor,
               city: b.addressSnapshot?.city ?? "India",
@@ -117,6 +132,14 @@ export default async function CustomerProfilePage() {
               status: r.status,
               reason: r.reason,
               createdAt: r.createdAt.toISOString(),
+            }))}
+            notifications={notificationRows.map((n) => ({
+              id: n.id,
+              title: n.title,
+              body: n.body,
+              actionUrl: n.actionUrl,
+              isRead: n.isRead,
+              createdAt: n.createdAt.toISOString(),
             }))}
             supportPhone={config.supportPhone}
             supportEmail={config.supportEmail}

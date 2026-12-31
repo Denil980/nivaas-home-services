@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  Bell,
   ChevronDown,
   LogOut,
   MapPin,
@@ -48,20 +49,75 @@ export function SiteHeader({
     fullName: string;
     role: string;
   } | null>(null);
+  const [notifOpen, setNotifOpen] = React.useState(false);
+  const [notifications, setNotifications] = React.useState<
+    {
+      id: string;
+      title: string;
+      body: string;
+      actionUrl: string | null;
+      isRead: boolean;
+      createdAt: string;
+    }[]
+  >([]);
+  const [unreadCount, setUnreadCount] = React.useState(0);
   const locationRef = React.useRef<HTMLDivElement>(null);
+  const notifRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     let cancelled = false;
     fetch("/api/auth/me")
       .then((res) => res.json())
       .then((data: { user?: { userId: string; fullName: string; role: string } | null }) => {
-        if (!cancelled) setSessionUser(data.user ?? null);
+        if (!cancelled) {
+          const u = data.user ?? null;
+          setSessionUser(u);
+          if (u) {
+            fetch("/api/customer/notifications")
+              .then((r) => r.json())
+              .then(
+                (n: {
+                  notifications?: {
+                    id: string;
+                    title: string;
+                    body: string;
+                    actionUrl: string | null;
+                    isRead: boolean;
+                    createdAt: string;
+                  }[];
+                  unreadCount?: number;
+                }) => {
+                  if (!cancelled) {
+                    setNotifications(n.notifications ?? []);
+                    setUnreadCount(n.unreadCount ?? 0);
+                  }
+                },
+              )
+              .catch(() => {});
+          }
+        }
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, []);
+
+  async function markNotificationRead(id?: string) {
+    try {
+      await fetch("/api/customer/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(id ? { id } : { all: true }),
+      });
+      setNotifications((prev) =>
+        prev.map((n) => (!id || n.id === id ? { ...n, isRead: true } : n)),
+      );
+      setUnreadCount((prev) => (id ? Math.max(0, prev - 1) : 0));
+    } catch {
+      // ignore
+    }
+  }
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -84,6 +140,12 @@ export function SiteHeader({
         !locationRef.current.contains(event.target as Node)
       ) {
         setLocationOpen(false);
+      }
+      if (
+        notifRef.current &&
+        !notifRef.current.contains(event.target as Node)
+      ) {
+        setNotifOpen(false);
       }
     };
     document.addEventListener("mousedown", onClick);
@@ -270,6 +332,84 @@ export function SiteHeader({
             </Link>
             {sessionUser ? (
               <div className="flex items-center gap-1.5">
+                <div className="relative" ref={notifRef}>
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen((v) => !v)}
+                    aria-label="Notifications"
+                    aria-expanded={notifOpen}
+                    className="relative inline-flex size-10 items-center justify-center rounded-[var(--radius-md)] text-ink-700 transition-colors duration-150 hover:bg-canvas-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                  >
+                    <Bell className="size-[1.125rem]" strokeWidth={1.8} aria-hidden="true" />
+                    {unreadCount > 0 ? (
+                      <span className="absolute right-1 top-1 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-brand-700 px-1 text-[0.625rem] font-bold text-white">
+                        {unreadCount}
+                      </span>
+                    ) : null}
+                  </button>
+
+                  {notifOpen ? (
+                    <div
+                      role="region"
+                      aria-label="Notifications"
+                      className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-80 rounded-[var(--radius-lg)] border border-line bg-white/95 p-3 shadow-[0_18px_40px_-12px_rgba(13,44,35,0.22)] backdrop-blur-xl"
+                    >
+                      <div className="mb-2 flex items-center justify-between px-1">
+                        <p className="font-heading text-[0.875rem] font-bold text-ink-900">
+                          Notifications
+                        </p>
+                        {unreadCount > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => void markNotificationRead()}
+                            className="text-[0.75rem] font-semibold text-brand-700 hover:underline"
+                          >
+                            Mark all read
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {notifications.length > 0 ? (
+                        <ul className="max-h-72 space-y-1.5 overflow-y-auto">
+                          {notifications.map((n) => (
+                            <li key={n.id}>
+                              <Link
+                                href={n.actionUrl ?? "/dashboard/bookings"}
+                                onClick={() => {
+                                  if (!n.isRead) void markNotificationRead(n.id);
+                                  setNotifOpen(false);
+                                }}
+                                className={cn(
+                                  "block rounded-[var(--radius-md)] border p-2.5 transition-colors",
+                                  n.isRead
+                                    ? "border-transparent bg-canvas-2/60 hover:bg-canvas-2"
+                                    : "border-brand-200 bg-brand-50/70 hover:bg-brand-50",
+                                )}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="text-[0.8125rem] font-semibold text-ink-900">
+                                    {n.title}
+                                  </p>
+                                  {!n.isRead ? (
+                                    <span className="mt-1 size-2 shrink-0 rounded-full bg-brand-700" />
+                                  ) : null}
+                                </div>
+                                <p className="mt-1 text-[0.75rem] leading-snug text-ink-600">
+                                  {n.body}
+                                </p>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="py-6 text-center text-[0.8125rem] text-ink-500">
+                          No notifications yet.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+
                 <Link
                   href={profileHref}
                   className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-[0.875rem] font-semibold text-ink-900 transition-colors duration-150 hover:bg-canvas-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"

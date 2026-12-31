@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { Calendar, HelpCircle } from "lucide-react";
+import { Bell, Calendar, HelpCircle } from "lucide-react";
 import { InfoPageShell } from "@/components/layout/info-page-shell";
 import { Button } from "@/components/ui/button";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/ui/status";
 import { db } from "@/db";
-import { bookings, customers } from "@/db/schema";
+import { bookings, customers, notifications } from "@/db/schema";
 import { getCurrentSession } from "@/lib/auth";
 import { formatDate, formatINR } from "@/lib/utils";
 
@@ -20,24 +20,40 @@ export const metadata: Metadata = {
 export default async function DashboardBookingsPage() {
   const session = await getCurrentSession();
 
-  const userBookings = session
-    ? await db
-        .select({
-          id: bookings.id,
-          reference: bookings.reference,
-          scheduledDate: bookings.scheduledDate,
-          scheduledSlot: bookings.scheduledSlot,
-          status: bookings.status,
-          paymentStatus: bookings.paymentStatus,
-          totalMinor: bookings.totalMinor,
-          city: bookings.addressSnapshot,
-        })
-        .from(bookings)
-        .innerJoin(customers, eq(bookings.customerId, customers.id))
-        .where(eq(customers.profileId, session.userId))
-        .orderBy(desc(bookings.createdAt))
-        .limit(20)
-    : [];
+  const [userBookings, userNotifications] = session
+    ? await Promise.all([
+        db
+          .select({
+            id: bookings.id,
+            reference: bookings.reference,
+            scheduledDate: bookings.scheduledDate,
+            scheduledSlot: bookings.scheduledSlot,
+            status: bookings.status,
+            cancellationReason: bookings.cancellationReason,
+            paymentStatus: bookings.paymentStatus,
+            totalMinor: bookings.totalMinor,
+            city: bookings.addressSnapshot,
+          })
+          .from(bookings)
+          .innerJoin(customers, eq(bookings.customerId, customers.id))
+          .where(eq(customers.profileId, session.userId))
+          .orderBy(desc(bookings.createdAt))
+          .limit(20),
+        db
+          .select({
+            id: notifications.id,
+            title: notifications.title,
+            body: notifications.body,
+            actionUrl: notifications.actionUrl,
+            isRead: notifications.isRead,
+            createdAt: notifications.createdAt,
+          })
+          .from(notifications)
+          .where(eq(notifications.profileId, session.userId))
+          .orderBy(desc(notifications.createdAt))
+          .limit(5),
+      ])
+    : [[], []];
 
   return (
     <InfoPageShell
@@ -49,6 +65,40 @@ export default async function DashboardBookingsPage() {
           : "Sign in to view your saved bookings, or browse services to schedule a new visit."
       }
     >
+      {userNotifications.length > 0 ? (
+        <div className="mb-6 rounded-[var(--radius-lg)] border border-brand-200 bg-brand-50/70 p-4 sm:p-5">
+          <div className="mb-3 flex items-center gap-2">
+            <Bell className="size-4 text-brand-700" aria-hidden="true" />
+            <h2 className="font-heading text-[0.9375rem] font-bold text-brand-900">
+              Booking Updates & Notifications
+            </h2>
+          </div>
+          <div className="space-y-2">
+            {userNotifications.map((n) => (
+              <div
+                key={n.id}
+                className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-brand-200/70 bg-white px-4 py-3 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="text-[0.875rem] font-semibold text-ink-900">
+                    {n.title}
+                  </p>
+                  <p className="text-[0.8125rem] text-ink-600">{n.body}</p>
+                </div>
+                {n.actionUrl ? (
+                  <Link
+                    href={n.actionUrl}
+                    className="shrink-0 text-[0.8125rem] font-semibold text-brand-700 hover:underline"
+                  >
+                    View booking &rarr;
+                  </Link>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {userBookings.length > 0 ? (
         <div className="space-y-4">
           {userBookings.map((b) => (
@@ -68,6 +118,11 @@ export default async function DashboardBookingsPage() {
                   {formatDate(b.scheduledDate)} · {b.scheduledSlot} ·{" "}
                   {b.city?.city ?? "India"}
                 </p>
+                {b.status === "cancelled" && b.cancellationReason ? (
+                  <p className="text-[0.8125rem] text-danger-700">
+                    Reason: {b.cancellationReason}
+                  </p>
+                ) : null}
               </div>
               <div className="flex items-center gap-4">
                 <span className="font-heading text-[1.0625rem] font-semibold text-ink-900">

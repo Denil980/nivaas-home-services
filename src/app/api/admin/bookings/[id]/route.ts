@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auditLogs, bookings, bookingStatusHistory } from "@/db/schema";
+import {
+  auditLogs,
+  bookingItems,
+  bookings,
+  bookingStatusHistory,
+  customers,
+  notifications,
+} from "@/db/schema";
 import { getCurrentSession } from "@/lib/auth";
 import { validateTransition } from "@/lib/booking-machine";
 import type { BookingStatus, UserRole } from "@/lib/types";
@@ -122,6 +129,38 @@ export async function PATCH(
           reason: reason ?? null,
         },
       });
+
+      const [customer] = await tx
+        .select({ profileId: customers.profileId })
+        .from(customers)
+        .where(eq(customers.id, existing.customerId))
+        .limit(1);
+
+      const [item] = await tx
+        .select({ serviceName: bookingItems.serviceName })
+        .from(bookingItems)
+        .where(eq(bookingItems.bookingId, existing.id))
+        .limit(1);
+
+      if (customer?.profileId) {
+        const serviceLabel = item?.serviceName ? ` (${item.serviceName})` : "";
+        await tx.insert(notifications).values({
+          profileId: customer.profileId,
+          channel: "in_app",
+          title:
+            action === "confirm"
+              ? `Booking confirmed — ${existing.reference}`
+              : `Booking rejected — ${existing.reference}`,
+          body:
+            action === "confirm"
+              ? `Your booking ${existing.reference}${serviceLabel} for ${existing.scheduledDate} (${existing.scheduledSlot}) has been confirmed.`
+              : `Your booking ${existing.reference}${serviceLabel} was cancelled. Reason: ${reason}`,
+          actionUrl: `/booking/${existing.id}/confirmed`,
+          bookingId: existing.id,
+          isRead: false,
+          deliveryStatus: "sent",
+        });
+      }
 
       return row;
     });

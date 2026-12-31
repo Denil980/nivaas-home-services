@@ -39,6 +39,7 @@ export interface CustomerBookingItem {
   scheduledDate: string;
   scheduledSlot: string;
   status: string;
+  cancellationReason?: string | null;
   paymentStatus: string;
   totalMinor: number;
   city: string;
@@ -51,6 +52,15 @@ export interface CustomerRefundItem {
   amountMinor: number;
   status: string;
   reason: string | null;
+  createdAt: string;
+}
+
+export interface CustomerNotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  actionUrl: string | null;
+  isRead: boolean;
   createdAt: string;
 }
 
@@ -67,12 +77,14 @@ export function CustomerProfileDashboard({
   initialProfile,
   bookings,
   refunds,
+  notifications = [],
   supportPhone,
   supportEmail,
 }: {
   initialProfile: CustomerProfileData;
   bookings: CustomerBookingItem[];
   refunds: CustomerRefundItem[];
+  notifications?: CustomerNotificationItem[];
   supportPhone: string;
   supportEmail: string;
 }) {
@@ -588,6 +600,41 @@ export function CustomerProfileDashboard({
             </div>
           </div>
 
+          {notifications.length > 0 ? (
+            <div className="rounded-[var(--radius-lg)] border border-brand-200 bg-brand-50/60 p-5 sm:p-6 shadow-xs">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-heading text-[1.125rem] font-bold text-brand-900">
+                  Notifications ({notifications.filter((n) => !n.isRead).length} unread)
+                </h2>
+              </div>
+              <div className="space-y-2.5">
+                {notifications.slice(0, 5).map((n) => (
+                  <div
+                    key={n.id}
+                    className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-brand-200/70 bg-white px-4 py-3 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <p className="text-[0.875rem] font-semibold text-ink-900">
+                        {n.title}
+                      </p>
+                      <p className="mt-0.5 text-[0.8125rem] text-ink-600">
+                        {n.body}
+                      </p>
+                    </div>
+                    {n.actionUrl ? (
+                      <Link
+                        href={n.actionUrl}
+                        className="shrink-0 text-[0.8125rem] font-semibold text-brand-700 hover:underline"
+                      >
+                        View details &rarr;
+                      </Link>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           <div className="rounded-[var(--radius-lg)] border border-line bg-white p-6 sm:p-8 shadow-xs">
             <div>
               <h2 className="font-heading text-[1.375rem] font-bold text-ink-900">
@@ -686,6 +733,11 @@ export function CustomerProfileDashboard({
                         {formatDate(b.scheduledDate)} · {b.scheduledSlot} ·{" "}
                         {b.city}
                       </p>
+                      {b.status === "cancelled" && b.cancellationReason ? (
+                        <p className="text-[0.8125rem] text-danger-700">
+                          Reason: {b.cancellationReason}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex items-center gap-5">
                       <span className="font-heading text-[1.125rem] font-bold text-ink-900 tabular">
