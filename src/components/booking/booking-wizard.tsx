@@ -19,6 +19,7 @@ import {
   Tag,
   Wallet,
 } from "lucide-react";
+import { BookingCalendar } from "@/components/booking/booking-calendar";
 import { BookingProgress } from "@/components/booking/booking-steps";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -665,39 +666,14 @@ export function BookingWizard({
                   <CalendarDays className="size-3.5" aria-hidden="true" />
                   Choose a date
                 </legend>
-                <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-                  {slots.map((day) => {
-                    const selected = form.date === day.date;
-                    const hasAvailability = day.slots.some((s) => s.available);
-                    return (
-                      <button
-                        key={day.date}
-                        type="button"
-                        onClick={() => {
-                          set("date", day.date);
-                          set("slot", "");
-                        }}
-                        disabled={!hasAvailability}
-                        aria-pressed={selected}
-                        className={cn(
-                          "flex min-w-[5.25rem] shrink-0 flex-col items-center gap-0.5 rounded-[var(--radius-md)] border px-3 py-2.5 transition-colors duration-150",
-                          selected
-                            ? "border-brand-600 bg-brand-700 text-white"
-                            : hasAvailability
-                              ? "border-line-strong bg-white text-ink-700 hover:border-brand-300 hover:bg-brand-50/50"
-                              : "cursor-not-allowed border-line bg-canvas-2 text-ink-300",
-                        )}
-                      >
-                        <span className="text-[0.6875rem] font-semibold uppercase tracking-wide opacity-80">
-                          {day.label.split(",")[0]}
-                        </span>
-                        <span className="font-heading text-[0.9375rem] font-bold">
-                          {day.label.split(",")[1]?.trim()}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <BookingCalendar
+                  slots={slots}
+                  selectedDate={form.date}
+                  onSelectDate={(date) => {
+                    set("date", date);
+                    set("slot", "");
+                  }}
+                />
                 {errors.date ? (
                   <p className="mt-1.5 text-[0.8125rem] font-medium text-danger-600" role="alert">
                     {errors.date}
