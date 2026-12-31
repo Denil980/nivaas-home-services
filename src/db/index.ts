@@ -26,7 +26,7 @@ export const pool =
   globalForDb.__arenaNextJsPostgresqlPool ??
   new Pool({
     connectionString: usesWebSocket ? undefined : databaseUrl,
-    max: 5,
+    max: process.env.NODE_ENV === "production" ? 2 : 5,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 25_000,
     keepAlive: true,
