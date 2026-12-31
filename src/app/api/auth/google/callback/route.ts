@@ -133,6 +133,12 @@ export async function GET(request: Request) {
       profile = updated;
     }
 
+    if (["admin", "super_admin", "operations", "support"].includes(profile.role)) {
+      return NextResponse.redirect(
+        new URL("/login?google_error=admin_portal", url.origin),
+      );
+    }
+
     const sessionToken = createSessionToken({
       userId: profile.id,
       email: profile.email,

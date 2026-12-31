@@ -10,10 +10,13 @@ import {
 } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 
+const ELEVATED_ROLES = new Set(["admin", "super_admin", "operations", "support"]);
+
 const loginSchema = z.object({
   identifier: z.string().trim().min(3, "Enter your email or phone number."),
   password: z.string().optional(),
   fullName: z.string().trim().min(2).max(160).optional(),
+  portal: z.enum(["customer", "admin"]).optional().default("customer"),
 });
 
 export async function POST(request: Request) {
@@ -27,7 +30,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { identifier, password, fullName } = parsed.data;
+    const { identifier, password, fullName, portal } = parsed.data;
     const isEmail = identifier.includes("@");
     const normalizedEmail = identifier.toLowerCase();
 
@@ -100,6 +103,26 @@ export async function POST(request: Request) {
     if (!profile.isActive) {
       return NextResponse.json(
         { error: "This account is currently inactive." },
+        { status: 403 },
+      );
+    }
+
+    if (portal === "customer" && ELEVATED_ROLES.has(profile.role)) {
+      return NextResponse.json(
+        {
+          error:
+            "Admin accounts cannot sign in from the customer login page. Please use the Admin Console Login (/admin-login).",
+        },
+        { status: 403 },
+      );
+    }
+
+    if (portal === "admin" && !ELEVATED_ROLES.has(profile.role)) {
+      return NextResponse.json(
+        {
+          error:
+            "This account does not have Admin Console access. Please use an admin, operations, or support account.",
+        },
         { status: 403 },
       );
     }

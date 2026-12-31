@@ -59,6 +59,21 @@ export async function POST(request: Request) {
 
       profile = created;
     } else {
+      if (["admin", "super_admin", "operations", "support"].includes(profile.role)) {
+        return NextResponse.json(
+          {
+            error:
+              "Admin accounts cannot sign in from the customer login page. Please use the Admin Console Login (/admin-login).",
+          },
+          { status: 403 },
+        );
+      }
+      if (!profile.isActive) {
+        return NextResponse.json(
+          { error: "This account is currently inactive." },
+          { status: 403 },
+        );
+      }
       await db
         .update(profiles)
         .set({ lastLoginAt: new Date(), emailVerified: true })

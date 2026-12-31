@@ -45,9 +45,11 @@ export function LoginForm({ initialUser }: { initialUser: SessionUser | null }) 
 
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(
-    googleError
-      ? "Google sign-in could not be completed. Please try again."
-      : null,
+    googleError === "admin_portal"
+      ? "Admin accounts cannot sign in from the customer login page. Please use the Admin Console Login (/admin-login)."
+      : googleError
+        ? "Google sign-in could not be completed. Please try again."
+        : null,
   );
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
 
@@ -66,6 +68,7 @@ export function LoginForm({ initialUser }: { initialUser: SessionUser | null }) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           identifier: targetIdentifier,
+          portal: "customer",
           ...(pwd ? { password: pwd } : {}),
         }),
       });
