@@ -308,113 +308,183 @@ export function AdminBookingTable({
         .
       </p>
 
-      {/* Table */}
+      {/* Table (Desktop & Tablet) / Cards (Mobile) */}
       {rows.length ? (
-        <div className="overflow-hidden rounded-[var(--radius-lg)] border border-line bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[68rem] text-left">
-              <thead>
-                <tr className="border-b border-line bg-canvas-2">
-                  <Th>Reference</Th>
-                  <Th>Customer</Th>
-                  <Th>Service</Th>
-                  <Th>City</Th>
-                  <Th>Status</Th>
-                  <Th>Payment</Th>
-                  <Th align="right">Amount</Th>
-                  <Th align="right">Scheduled</Th>
-                  <Th align="right">Actions</Th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="transition-colors duration-150 hover:bg-canvas-2/60"
-                  >
-                    <Td>
-                      <span className="font-mono text-[0.8125rem] font-semibold text-ink-900">
-                        {row.reference}
-                      </span>
-                    </Td>
-                    <Td>
-                      <span className="text-[0.875rem] text-ink-800">
-                        {row.customerName}
-                      </span>
-                    </Td>
-                    <Td>
-                      <span className="text-[0.875rem] text-ink-600">
-                        {row.serviceName}
-                      </span>
-                    </Td>
-                    <Td>
-                      <span className="text-[0.875rem] text-ink-600">
-                        {row.city || "—"}
-                      </span>
-                    </Td>
-                    <Td>
-                      <BookingStatusBadge status={row.status} />
-                      {row.status === "cancelled" && row.cancellationReason ? (
-                        <p className="mt-1 max-w-[14rem] text-[0.75rem] text-ink-500">
-                          Reason: {row.cancellationReason}
-                        </p>
-                      ) : null}
-                    </Td>
-                    <Td>
-                      <div className="flex items-center gap-1.5">
-                        <PaymentStatusBadge status={row.paymentStatus} />
-                        {row.paymentMethod === "cash_after_service" ? (
-                          <Badge variant="outline" size="sm">
-                            Cash
-                          </Badge>
-                        ) : null}
-                      </div>
-                    </Td>
-                    <Td align="right">
-                      <span className="text-[0.875rem] font-semibold text-ink-900 tabular">
-                        {formatINR(row.totalMinor)}
-                      </span>
-                    </Td>
-                    <Td align="right">
-                      <span className="text-[0.8125rem] text-ink-500 tabular">
-                        {formatDate(row.scheduledDate)}
-                      </span>
-                      <span className="block text-[0.6875rem] text-ink-400">
-                        {row.scheduledSlot}
-                      </span>
-                    </Td>
-                    <Td align="right">
-                      {row.status === "pending_confirmation" ? (
-                        <div className="inline-flex items-center justify-end gap-2">
-                          <Button
-                            size="sm"
-                            disabled={busyId === row.id}
-                            onClick={() => void handleConfirm(row)}
-                          >
-                            <Check className="size-3.5" aria-hidden="true" />
-                            Confirm
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={busyId === row.id}
-                            onClick={() => openRejectModal(row)}
-                            className="border-danger-200 text-danger-700 hover:bg-danger-50 hover:border-danger-300"
-                          >
-                            <X className="size-3.5" aria-hidden="true" />
-                            Reject
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-[0.75rem] text-ink-400">—</span>
-                      )}
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          <div className="space-y-3 md:hidden">
+            {rows.map((row) => (
+              <div
+                key={row.id}
+                className="rounded-[var(--radius-lg)] border border-line bg-white p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-[0.8125rem] font-semibold text-ink-900">
+                      {row.reference}
+                    </span>
+                    <p className="mt-0.5 text-[0.875rem] font-medium text-ink-900">
+                      {row.customerName}
+                    </p>
+                    <p className="text-[0.8125rem] text-ink-600">
+                      {row.serviceName} · {row.city || "—"}
+                    </p>
+                  </div>
+                  <span className="text-[0.9375rem] font-bold text-ink-900 tabular">
+                    {formatINR(row.totalMinor)}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <BookingStatusBadge status={row.status} />
+                  <PaymentStatusBadge status={row.paymentStatus} />
+                  {row.paymentMethod === "cash_after_service" ? (
+                    <Badge variant="outline" size="sm">
+                      Cash
+                    </Badge>
+                  ) : null}
+                </div>
+
+                {row.status === "cancelled" && row.cancellationReason ? (
+                  <p className="text-[0.75rem] text-ink-500">
+                    Reason: {row.cancellationReason}
+                  </p>
+                ) : null}
+
+                <div className="flex items-center justify-between border-t border-line pt-3">
+                  <span className="text-[0.75rem] text-ink-500 tabular">
+                    {formatDate(row.scheduledDate)} · {row.scheduledSlot}
+                  </span>
+                  {row.status === "pending_confirmation" ? (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        disabled={busyId === row.id}
+                        onClick={() => void handleConfirm(row)}
+                      >
+                        <Check className="size-3.5" aria-hidden="true" />
+                        Confirm
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={busyId === row.id}
+                        onClick={() => openRejectModal(row)}
+                        className="border-danger-200 text-danger-700 hover:bg-danger-50 hover:border-danger-300"
+                      >
+                        <X className="size-3.5" aria-hidden="true" />
+                        Reject
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+
+          <div className="hidden overflow-hidden rounded-[var(--radius-lg)] border border-line bg-white md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-line bg-canvas-2">
+                    <Th>Reference</Th>
+                    <Th>Customer</Th>
+                    <Th>Service</Th>
+                    <Th>Status</Th>
+                    <Th>Payment</Th>
+                    <Th align="right">Amount</Th>
+                    <Th align="right">Scheduled</Th>
+                    <Th align="right">Actions</Th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      className="transition-colors duration-150 hover:bg-canvas-2/60"
+                    >
+                      <Td>
+                        <span className="font-mono text-[0.75rem] font-semibold text-ink-900">
+                          {row.reference}
+                        </span>
+                      </Td>
+                      <Td>
+                        <span className="block text-[0.875rem] font-medium text-ink-800">
+                          {row.customerName}
+                        </span>
+                        <span className="block text-[0.75rem] text-ink-400">
+                          {row.city || "—"}
+                        </span>
+                      </Td>
+                      <Td>
+                        <span className="text-[0.8125rem] leading-snug text-ink-600">
+                          {row.serviceName}
+                        </span>
+                      </Td>
+                      <Td>
+                        <BookingStatusBadge status={row.status} />
+                        {row.status === "cancelled" && row.cancellationReason ? (
+                          <p className="mt-1 max-w-[12rem] text-[0.75rem] text-ink-500">
+                            Reason: {row.cancellationReason}
+                          </p>
+                        ) : null}
+                      </Td>
+                      <Td>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <PaymentStatusBadge status={row.paymentStatus} />
+                          {row.paymentMethod === "cash_after_service" ? (
+                            <Badge variant="outline" size="sm">
+                              Cash
+                            </Badge>
+                          ) : null}
+                        </div>
+                      </Td>
+                      <Td align="right">
+                        <span className="whitespace-nowrap text-[0.875rem] font-semibold text-ink-900 tabular">
+                          {formatINR(row.totalMinor)}
+                        </span>
+                      </Td>
+                      <Td align="right">
+                        <span className="whitespace-nowrap text-[0.8125rem] text-ink-500 tabular">
+                          {formatDate(row.scheduledDate)}
+                        </span>
+                        <span className="block text-[0.6875rem] text-ink-400">
+                          {row.scheduledSlot}
+                        </span>
+                      </Td>
+                      <Td align="right">
+                        {row.status === "pending_confirmation" ? (
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Button
+                              size="sm"
+                              disabled={busyId === row.id}
+                              onClick={() => void handleConfirm(row)}
+                              className="h-8 px-2.5 text-[0.75rem]"
+                            >
+                              <Check className="size-3.5" aria-hidden="true" />
+                              Confirm
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={busyId === row.id}
+                              onClick={() => openRejectModal(row)}
+                              className="h-8 border-danger-200 px-2.5 text-[0.75rem] text-danger-700 hover:border-danger-300 hover:bg-danger-50"
+                            >
+                              <X className="size-3.5" aria-hidden="true" />
+                              Reject
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-[0.75rem] text-ink-400">—</span>
+                        )}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       ) : (
         <div className="rounded-[var(--radius-lg)] border border-line bg-white">
           <EmptyState
@@ -518,7 +588,7 @@ function Th({
     <th
       scope="col"
       className={cn(
-        "whitespace-nowrap px-5 py-2.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-ink-400",
+        "whitespace-nowrap px-2.5 py-2.5 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-ink-400",
         align === "right" ? "text-right" : "text-left",
       )}
     >
@@ -537,7 +607,7 @@ function Td({
   return (
     <td
       className={cn(
-        "px-5 py-3 align-middle",
+        "px-2.5 py-3 align-middle",
         align === "right" ? "text-right" : "text-left",
       )}
     >
