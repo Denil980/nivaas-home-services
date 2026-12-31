@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Download, Filter, RefreshCw, Search, X } from "lucide-react";
+import { AlertTriangle, Check, Download, Filter, RefreshCw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -502,57 +502,113 @@ export function AdminBookingTable({
           if (!open) setRejectTarget(null);
         }}
       >
-        <DialogContent size="sm" className="p-6">
-          <DialogHeader>
-            <DialogTitle>Reject booking</DialogTitle>
-            <DialogDescription>
-              {rejectTarget
-                ? `Cancel ${rejectTarget.reference} (${rejectTarget.customerName} — ${rejectTarget.serviceName}) and save a reason.`
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={(e) => void handleRejectSubmit(e)} className="mt-4 space-y-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="reject-booking-reason"
-                className="block text-[0.8125rem] font-medium text-ink-800"
+        <DialogContent size="md" className="overflow-hidden p-0">
+          <DialogHeader className="bg-canvas-2/60">
+            <div className="flex items-start gap-3.5 pr-8">
+              <span
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-danger-50 text-danger-600"
+                aria-hidden="true"
               >
-                Reason for rejection
-              </label>
-              <Textarea
-                id="reject-booking-reason"
-                rows={3}
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="e.g. No technician available in this time slot"
-                required
-              />
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {[
-                  "No technician available in this slot",
-                  "Service area temporarily unavailable",
-                  "Customer requested cancellation",
-                ].map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setRejectReason(preset)}
-                    className="rounded-[var(--radius-sm)] border border-line bg-canvas-2 px-2.5 py-1 text-[0.75rem] text-ink-600 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
-                  >
-                    {preset}
-                  </button>
-                ))}
+                <AlertTriangle className="size-5" strokeWidth={1.8} />
+              </span>
+              <div>
+                <DialogTitle>Reject booking</DialogTitle>
+                <DialogDescription className="mt-1">
+                  Cancel this booking and send the reason to the customer&apos;s notifications.
+                </DialogDescription>
               </div>
             </div>
+          </DialogHeader>
 
-            {rejectError ? (
-              <p className="rounded-[var(--radius-sm)] border border-danger-200 bg-danger-50 px-3 py-2 text-[0.8125rem] text-danger-700">
-                {rejectError}
-              </p>
-            ) : null}
+          <form onSubmit={(e) => void handleRejectSubmit(e)}>
+            <div className="space-y-4 px-6 py-5">
+              {rejectTarget ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-line bg-canvas-2/70 px-4 py-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[0.75rem] font-bold text-ink-900">
+                        {rejectTarget.reference}
+                      </span>
+                      <span className="text-ink-300">&middot;</span>
+                      <span className="truncate text-[0.8125rem] font-semibold text-ink-800">
+                        {rejectTarget.customerName}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[0.75rem] text-ink-500">
+                      {rejectTarget.serviceName} · {formatDate(rejectTarget.scheduledDate)} ({rejectTarget.scheduledSlot})
+                    </p>
+                  </div>
+                  <span className="font-heading text-[0.9375rem] font-bold text-ink-900 tabular">
+                    {formatINR(rejectTarget.totalMinor)}
+                  </span>
+                </div>
+              ) : null}
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="space-y-2">
+                <span className="block text-[0.75rem] font-bold uppercase tracking-[0.08em] text-ink-400">
+                  Quick reasons
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    "No technician available in this slot",
+                    "Service area temporarily unavailable",
+                    "Customer requested cancellation",
+                  ].map((preset) => {
+                    const active = rejectReason === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setRejectReason(preset)}
+                        className={cn(
+                          "rounded-full border px-3 py-1.5 text-[0.75rem] transition-colors",
+                          active
+                            ? "border-danger-300 bg-danger-50 font-semibold text-danger-800"
+                            : "border-line bg-white text-ink-600 hover:border-brand-300 hover:bg-brand-50/60 hover:text-brand-800",
+                        )}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="reject-booking-reason"
+                    className="block text-[0.8125rem] font-semibold text-ink-800"
+                  >
+                    Reason for rejection
+                  </label>
+                  <span className="text-[0.75rem] text-ink-400 tabular">
+                    {rejectReason.trim().length}/500
+                  </span>
+                </div>
+                <Textarea
+                  id="reject-booking-reason"
+                  rows={3}
+                  maxLength={500}
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="e.g. No technician available in this time slot"
+                  className="resize-none"
+                  required
+                />
+                <p className="text-[0.75rem] text-ink-400">
+                  Saved in the database and visible on the customer&apos;s booking &amp; notification panel.
+                </p>
+              </div>
+
+              {rejectError ? (
+                <p className="rounded-[var(--radius-sm)] border border-danger-200 bg-danger-50 px-3 py-2 text-[0.8125rem] text-danger-700">
+                  {rejectError}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-line bg-canvas-2/60 px-6 py-4">
               <Button
                 type="button"
                 variant="secondary"
